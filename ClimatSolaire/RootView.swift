@@ -3,11 +3,12 @@ import SwiftUI
 enum AppTab: Hashable { case rechauffement, solaire, rentabilite, feux }
 
 struct RootView: View {
+    @Environment(LieuStore.self) private var lieu
     @State private var selectedTab: AppTab = .rechauffement
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            NavigationStack { Text("Écran Réchauffement") }
+            NavigationStack { Text("Lieu : \(lieu.nom)")}
                 .tabItem { Label("Réchauffement", systemImage: "thermometer.sun") }
                 .tag(AppTab.rechauffement)
             NavigationStack { Text("Écran Solaire") }
@@ -23,4 +24,4 @@ struct RootView: View {
     }
 }
 
-#Preview { RootView() }
+#Preview { RootView().environment(LieuStore()) }
