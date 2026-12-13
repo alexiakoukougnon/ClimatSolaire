@@ -9,11 +9,15 @@ import SwiftUI
 
 @main
 struct ClimatSolaireApp: App {
-    
+
     @State private var lieu = LieuStore()
+    @State private var favoris = FavorisStore()
+
     var body: some Scene {
         WindowGroup {
-            RootView().environment(lieu)
+            RootView()
+                .environment(lieu)
+                .environment(favoris)
         }
     }
 }
