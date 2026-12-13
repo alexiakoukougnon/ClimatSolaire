@@ -42,4 +42,17 @@ enum Calculs {
                                    rendement: Double = 0.75) -> Double {
         irradiation * 365 * puissanceKWc * rendement
     }
-}
+    
+    // Gain annuel en € : l'énergie autoconsommée évite d'acheter, le surplus est revendu.
+    static func gainAnnuel(production: Double, autoconsommation: Double,
+                           prixElectricite: Double, prixRachat: Double) -> Double {
+        let autoconsommee = production * autoconsommation
+        let surplus = production - autoconsommee
+        return autoconsommee * prixElectricite + surplus * prixRachat
+    }
+
+    // Années pour amortir l'installation (nil si le gain est nul).
+    static func anneesRetour(investissement: Double, gain: Double) -> Double? {
+        guard gain > 0 else { return nil }
+        return investissement / gain
+    }}

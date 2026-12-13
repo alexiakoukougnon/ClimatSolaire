@@ -11,13 +11,13 @@ struct RootView: View {
             NavigationStack {RechauffementView()}
                 .tabItem { Label("Réchauffement", systemImage: "thermometer.sun") }
                 .tag(AppTab.rechauffement)
-            NavigationStack { Text("Écran Solaire") }
+            NavigationStack { NavigationStack { SolaireView() }}
                 .tabItem { Label("Solaire", systemImage: "sun.max") }
                 .tag(AppTab.solaire)
-            NavigationStack { Text("Écran Rentabilité") }
+            NavigationStack {NavigationStack { RentabiliteView() }}
                 .tabItem { Label("Rentabilité", systemImage: "eurosign.circle") }
                 .tag(AppTab.rentabilite)
-            NavigationStack { Text("Écran Feux") }
+            NavigationStack { FeuxView()}
                 .tabItem { Label("Feux", systemImage: "flame") }
                 .tag(AppTab.feux)
         }
