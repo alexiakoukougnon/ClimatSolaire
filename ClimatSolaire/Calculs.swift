@@ -32,4 +32,14 @@ enum Calculs {
               let fin = moyenne(de: 2016...2025, dans: m) else { return nil }
         return fin - debut
     }
+
+    // Production annuelle estimée en kWh.
+    // irradiation : kWh/m²/jour (NASA POWER, ALLSKY_SFC_SW_DWN, moyenne annuelle)
+    // puissanceKWc : puissance crête de l'installation
+    // rendement : ratio de performance (pertes), 0.75 par hypothèse
+    static func productionAnnuelle(irradiation: Double,
+                                   puissanceKWc: Double,
+                                   rendement: Double = 0.75) -> Double {
+        irradiation * 365 * puissanceKWc * rendement
+    }
 }

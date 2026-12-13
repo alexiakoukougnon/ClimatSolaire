@@ -13,6 +13,10 @@ struct RechauffementView: View {
     @State private var erreur: String?
     @State private var chargement = false
     @State private var messageCache: String?
+    @State private var rechercheOuverte = false
+
+    var moyennes: [Int: Double] { Calculs.moyennesAnnuelles(temperatures) }
+    var annees: [Int] { moyennes.keys.sorted() }
 
     var body: some View {
         VStack(spacing: 12) {
@@ -29,9 +33,28 @@ struct RechauffementView: View {
                 if let ecart = Calculs.ecart(temperatures) {
                     Text(String(format: "%+.1f °C depuis 1981-1990", ecart))
                 }
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 90))], spacing: 8) {
+                        ForEach(annees, id: \.self) { annee in
+                            VStack {
+                                Text(String(annee)).font(.caption)
+                                Text(String(format: "%.1f °C", moyennes[annee] ?? 0))
+                                    .font(.headline)
+                            }
+                            .padding(8)
+                            .frame(maxWidth: .infinity)
+                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                        }
+                    }
+                    .padding(.horizontal)
+                }
             }
         }
-        .task { await charger() }
+        .task(id: lieu.latitude) { await charger() }
+        .toolbar {
+            Button("Lieu", systemImage: "magnifyingglass") { rechercheOuverte = true }
+        }
+        .sheet(isPresented: $rechercheOuverte) { LieuRechercheView() }
     }
 
     func charger() async {
