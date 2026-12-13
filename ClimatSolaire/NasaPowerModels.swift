@@ -6,3 +6,15 @@
 //
 
 import Foundation
+
+struct NasaReponse: Codable {
+    let properties: NasaProperties
+}
+
+struct NasaProperties: Codable {
+    let parameter: NasaParameter
+}
+
+struct NasaParameter: Codable {
+    let T2M: [String: Double]
+}

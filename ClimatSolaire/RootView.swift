@@ -8,7 +8,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            NavigationStack { Text("Lieu : \(lieu.nom)")}
+            NavigationStack {RechauffementView()}
                 .tabItem { Label("Réchauffement", systemImage: "thermometer.sun") }
                 .tag(AppTab.rechauffement)
             NavigationStack { Text("Écran Solaire") }
