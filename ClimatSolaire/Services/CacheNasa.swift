@@ -22,4 +22,17 @@ enum CacheNasa {
             UserDefaults.standard.set(data, forKey: cle(lat, lon))
         }
     }
+
+    // Irradiation solaire : un seul nombre par lieu
+    static func cleSolaire(_ lat: Double, _ lon: Double) -> String {
+        "solaire_\(lat)_\(lon)"
+    }
+
+    static func lireIrradiation(lat: Double, lon: Double) -> Double? {
+        UserDefaults.standard.object(forKey: cleSolaire(lat, lon)) as? Double
+    }
+
+    static func ecrireIrradiation(_ valeur: Double, lat: Double, lon: Double) {
+        UserDefaults.standard.set(valeur, forKey: cleSolaire(lat, lon))
+    }
 }

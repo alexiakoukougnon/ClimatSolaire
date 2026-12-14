@@ -58,19 +58,31 @@ struct RechauffementView: View {
         chargement = true
         erreur = nil
         messageCache = nil
+        // 1) le cache d'abord : si on a déjà ce lieu, pas de requête
+        if let sauvegarde = CacheNasa.lire(lat: lieu.latitude, lon: lieu.longitude) {
+            temperatures = sauvegarde
+            afficherMessageCache()
+            chargement = false
+            return
+        }
+        // 2) sinon le réseau, puis on enregistre dans le cache
         do {
             temperatures = try await NasaPowerService()
                 .temperatures(latitude: lieu.latitude, longitude: lieu.longitude)
             CacheNasa.ecrire(temperatures, lat: lieu.latitude, lon: lieu.longitude)
         } catch {
-            if let sauvegarde = CacheNasa.lire(lat: lieu.latitude, lon: lieu.longitude) {
-                temperatures = sauvegarde
-                messageCache = "Pas de connexion : données enregistrées affichées."
-            } else {
-                erreur = "Impossible de charger les données."
-            }
+            erreur = "Impossible de charger les données (pas de connexion ?)."
         }
         chargement = false
+    }
+
+    // Petit message qui disparaît après 2 secondes
+    func afficherMessageCache() {
+        messageCache = "Données déjà enregistrées (cache) : aucune requête réseau."
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            messageCache = nil
+        }
     }
 }
 
