@@ -13,6 +13,8 @@ struct RentabiliteView: View {
     @State private var irradiation: Double?
     @State private var erreur: String?
     @State private var chargement = false
+    @State private var autoconsommation = Prix.autoconsommation
+    @State private var coutParKWc = Prix.installationParKWc
 
     var production: Double? {
         guard let irradiation else { return nil }
@@ -21,11 +23,11 @@ struct RentabiliteView: View {
     var gain: Double? {
         guard let production else { return nil }
         return Calculs.gainAnnuel(production: production,
-                                  autoconsommation: Prix.autoconsommation,
+                                  autoconsommation: autoconsommation,
                                   prixElectricite: Prix.electriciteKWh,
                                   prixRachat: Prix.rachatSurplusKWh)
     }
-    var investissement: Double { puissance * Prix.installationParKWc }
+    var investissement: Double { puissance * coutParKWc }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -33,6 +35,15 @@ struct RentabiliteView: View {
             Stepper("Puissance : \(puissance, specifier: "%.1f") kWc",
                     value: $puissance, in: 1...20, step: 0.5)
                 .padding(.horizontal)
+            
+            Stepper("Coût : \(Int(coutParKWc)) €/kWc", value: $coutParKWc, in: 1000...5000, step: 100)
+                .padding(.horizontal)
+            VStack(alignment: .leading) {
+                Text("Autoconsommation : \(Int(autoconsommation * 100)) %")
+                Slider(value: $autoconsommation, in: 0...1, step: 0.05)
+            }
+            .padding(.horizontal)
+            
             if chargement {
                 ProgressView("Chargement…")
             } else if let erreur {
@@ -44,7 +55,7 @@ struct RentabiliteView: View {
                 if let annees = Calculs.anneesRetour(investissement: investissement, gain: gain) {
                     Text(String(format: "Retour en %.1f ans", annees)).font(.title.bold())
                 }
-                Text("Hypothèses : \(Int(Prix.autoconsommation * 100)) % d'autoconsommation, prix dans Prix.swift")
+                Text("Hypothèses : \(Int(autoconsommation * 100)) % d'autoconsommation, prix dans Prix.swift")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Spacer()
