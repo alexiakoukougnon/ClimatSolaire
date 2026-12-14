@@ -48,6 +48,8 @@ struct RechauffementView: View {
                     .padding(.horizontal)
                 }
             }
+            Text("Source : NASA POWER (température à 2 m, moyennes annuelles)")
+                .font(.footnote).foregroundStyle(.secondary)
         }
         .task(id: lieu.latitude) { await charger() }
     }

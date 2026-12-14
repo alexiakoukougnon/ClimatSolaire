@@ -35,7 +35,6 @@ struct RentabiliteView: View {
             Stepper("Puissance : \(puissance, specifier: "%.1f") kWc",
                     value: $puissance, in: 1...20, step: 0.5)
                 .padding(.horizontal)
-            
             Stepper("Coût : \(Int(coutParKWc)) €/kWc", value: $coutParKWc, in: 1000...5000, step: 100)
                 .padding(.horizontal)
             VStack(alignment: .leading) {
@@ -43,7 +42,7 @@ struct RentabiliteView: View {
                 Slider(value: $autoconsommation, in: 0...1, step: 0.05)
             }
             .padding(.horizontal)
-            
+
             if chargement {
                 ProgressView("Chargement…")
             } else if let erreur {
@@ -55,9 +54,12 @@ struct RentabiliteView: View {
                 if let annees = Calculs.anneesRetour(investissement: investissement, gain: gain) {
                     Text(String(format: "Retour en %.1f ans", annees)).font(.title.bold())
                 }
-                Text("Hypothèses : \(Int(autoconsommation * 100)) % d'autoconsommation, prix dans Prix.swift")
-                    .font(.footnote).foregroundStyle(.secondary)
             }
+
+            Text("Hypothèses : \(Int(autoconsommation * 100)) % d'autoconsommation, prix dans Prix.swift")
+                .font(.footnote).foregroundStyle(.secondary)
+            Text("Sources : NASA POWER (ensoleillement), CRE (tarif bleu), EDF OA (rachat du surplus).")
+                .font(.footnote).foregroundStyle(.secondary)
             Spacer()
         }
         .task(id: lieu.latitude) { await charger() }
@@ -76,4 +78,4 @@ struct RentabiliteView: View {
     }
 }
 
-#Preview { RentabiliteView().environment(LieuStore()) }
+#Preview { RentabiliteView().environment(LieuStore()).environment(FavorisStore()) }
