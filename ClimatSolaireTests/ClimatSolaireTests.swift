@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import ClimatSolaire
 
@@ -47,5 +48,26 @@ struct CalculsTests {
         #expect(a != nil)
         #expect(abs((a ?? 0) - 10) < 0.001)
         #expect(Calculs.anneesRetour(investissement: 1100, gain: 0) == nil)
+    }
+    
+    
+}
+
+struct SolaireServiceTests {
+    // Faux JSON NASA : 2 moyennes annuelles (3,0 et 4,0), une valeur manquante et un mois à ignorer
+    let fauxJSON = """
+    {"properties": {"parameter": {"ALLSKY_SFC_SW_DWN": {
+        "202401": 1.0, "202413": 3.0, "202513": 4.0, "202313": -999
+    }}}}
+    """
+
+    @Test func moyenneDepuisFauxJSON() throws {
+        let m = try SolaireService.moyenne(depuis: Data(fauxJSON.utf8))
+        #expect(abs(m - 3.5) < 0.001)
+    }
+
+    @Test func jsonSansDonneesLeveUneErreur() {
+        let vide = Data(#"{"properties":{"parameter":{"ALLSKY_SFC_SW_DWN":{}}}}"#.utf8)
+        #expect(throws: URLError.self) { try SolaireService.moyenne(depuis: vide) }
     }
 }

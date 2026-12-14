@@ -1,4 +1,3 @@
-# 
 # ClimatSolaire
 
 Application iPhone en SwiftUI. Pour un lieu choisi, elle affiche le réchauffement local depuis 1981, la production d'un toit solaire, sa rentabilité et les feux détectés par satellite.

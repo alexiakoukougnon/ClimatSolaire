@@ -23,7 +23,6 @@ struct SolaireReponse: Codable {
 }
 
 struct SolaireService {
-    /// Irradiation moyenne annuelle en kWh/m²/jour, sur les années complètes 2015-2025.
     func irradiationMoyenne(latitude: Double, longitude: Double) async throws -> Double {
         let adresse = "https://power.larc.nasa.gov/api/temporal/monthly/point"
             + "?parameters=ALLSKY_SFC_SW_DWN&community=RE"
@@ -31,9 +30,12 @@ struct SolaireService {
             + "&start=2015&end=2025&format=JSON"
         guard let url = URL(string: adresse) else { throw URLError(.badURL) }
         let (donnees, _) = try await URLSession.shared.data(from: url)
-        let reponse = try JSONDecoder().decode(SolaireReponse.self, from: donnees)
+        return try Self.moyenne(depuis: donnees)
+    }
 
-        // Moyennes annuelles = clés « AAAA13 », on ignore -999 (donnée manquante)
+    // Décode le JSON et calcule la moyenne annuelle. Testable sans réseau.
+    static func moyenne(depuis donnees: Data) throws -> Double {
+        let reponse = try JSONDecoder().decode(SolaireReponse.self, from: donnees)
         let valeurs = reponse.properties.parameter.irradiation
             .filter { $0.key.hasSuffix("13") && $0.value != -999 }
             .map { $0.value }

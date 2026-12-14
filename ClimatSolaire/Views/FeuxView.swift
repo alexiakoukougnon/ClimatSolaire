@@ -23,7 +23,7 @@ struct FeuxView: View {
                 Text(erreur).foregroundStyle(.red)
                 Button("Réessayer") { Task { await charger() } }
             } else {
-                Text("\(feux.count) feu(x) détecté(s) sur les 2 derniers jours")
+                Text("\(feux.count) feu(x) détecté(s) sur les 5 derniers jours")
                     .font(.subheadline)
                 Map(initialPosition: .region(MKCoordinateRegion(
                     center: CLLocationCoordinate2D(latitude: lieu.latitude, longitude: lieu.longitude),
@@ -36,8 +36,7 @@ struct FeuxView: View {
                     }
                 }
                 .frame(minHeight: 250)
-                Text("Source : NASA FIRMS (VIIRS), carré de 2° autour du lieu")
-                    .font(.footnote).foregroundStyle(.secondary)
+                Text("Source : NASA FIRMS (VIIRS NOAA-21), carré de 2° autour du lieu. Une détection est un pixel chaud, pas forcément un incendie.").foregroundStyle(.secondary)
             }
         }
         .padding(.horizontal)

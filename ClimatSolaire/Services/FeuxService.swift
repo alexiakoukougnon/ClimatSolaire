@@ -23,15 +23,17 @@ struct FeuxService {
 
         let marge = 1.0   // degrés autour du lieu
         let zone = "\(longitude - marge),\(latitude - marge),\(longitude + marge),\(latitude + marge)"
-        let adresse = "https://firms.modaps.eosdis.nasa.gov/api/area/csv/\(cle)/VIIRS_SNPP_NRT/\(zone)/2"
+        let adresse = "https://firms.modaps.eosdis.nasa.gov/api/area/csv/\(cle)/VIIRS_NOAA21_NRT/\(zone)/5"
         guard let url = URL(string: adresse) else { throw URLError(.badURL) }
 
         let (donnees, _) = try await URLSession.shared.data(from: url)
         let texte = String(decoding: donnees, as: UTF8.self)
-        let lignes = texte.split(separator: "\n").map(String.init)
+        
+        
+        let lignes = texte.split(whereSeparator: \.isNewline).map(String.init)
         guard let entete = lignes.first else { return [] }
         let colonnes = entete.split(separator: ",").map(String.init)
-
+        
         guard let iLat = colonnes.firstIndex(of: "latitude"),
               let iLon = colonnes.firstIndex(of: "longitude"),
               let iDate = colonnes.firstIndex(of: "acq_date"),
