@@ -15,6 +15,7 @@ struct RentabiliteView: View {
     @State private var chargement = false
     @State private var autoconsommation = Prix.autoconsommation
     @State private var coutParKWc = Prix.installationParKWc
+    @State private var messageCache: String?
 
     var production: Double? {
         guard let irradiation else { return nil }
@@ -32,6 +33,9 @@ struct RentabiliteView: View {
     var body: some View {
         VStack(spacing: 16) {
             Text("Lieu : \(lieu.nom)").font(.headline)
+            if let messageCache {
+                Text(messageCache).font(.footnote).foregroundStyle(.orange)
+            }
             Stepper("Puissance : \(puissance, specifier: "%.1f") kWc",
                     value: $puissance, in: 1...20, step: 0.5)
                 .padding(.horizontal)
@@ -68,11 +72,24 @@ struct RentabiliteView: View {
     func charger() async {
         chargement = true
         erreur = nil
+        messageCache = nil
+        if let sauvegarde = CacheNasa.lireIrradiation(lat: lieu.latitude, lon: lieu.longitude) {
+            irradiation = sauvegarde
+            messageCache = "Données déjà enregistrées (cache) : aucune requête réseau."
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                messageCache = nil
+            }
+            chargement = false
+            return
+        }
         do {
-            irradiation = try await SolaireService()
+            let valeur = try await SolaireService()
                 .irradiationMoyenne(latitude: lieu.latitude, longitude: lieu.longitude)
+            irradiation = valeur
+            CacheNasa.ecrireIrradiation(valeur, lat: lieu.latitude, lon: lieu.longitude)
         } catch {
-            erreur = "Impossible de charger les données."
+            erreur = "Impossible de charger les données (pas de connexion ?)."
         }
         chargement = false
     }
