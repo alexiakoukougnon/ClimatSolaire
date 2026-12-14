@@ -55,4 +55,17 @@ enum Calculs {
     static func anneesRetour(investissement: Double, gain: Double) -> Double? {
         guard gain > 0 else { return nil }
         return investissement / gain
-    }}
+    }
+    
+    // Jour avec le plus de détections.
+    static func jourLePlusActif(_ feux: [Feu]) -> (date: String, nombre: Int)? {
+        let parJour = Dictionary(grouping: feux, by: \.date)
+        guard let max = parJour.max(by: { $0.value.count < $1.value.count }) else { return nil }
+        return (max.key, max.value.count)
+    }
+
+    // Détection la plus intense (puissance radiative FRP).
+    static func feuLePlusIntense(_ feux: [Feu]) -> Feu? {
+        feux.max(by: { $0.puissance < $1.puissance })
+    }
+}

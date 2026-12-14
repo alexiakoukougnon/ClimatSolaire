@@ -13,7 +13,6 @@ struct RechauffementView: View {
     @State private var erreur: String?
     @State private var chargement = false
     @State private var messageCache: String?
-    @State private var rechercheOuverte = false
 
     var moyennes: [Int: Double] { Calculs.moyennesAnnuelles(temperatures) }
     var annees: [Int] { moyennes.keys.sorted() }
@@ -51,13 +50,6 @@ struct RechauffementView: View {
             }
         }
         .task(id: lieu.latitude) { await charger() }
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("Lieu", systemImage: "magnifyingglass") { rechercheOuverte = true }
-                FavorisMenu()
-            }
-        }
-        .sheet(isPresented: $rechercheOuverte) { LieuRechercheView() }
     }
 
     func charger() async {
