@@ -4,7 +4,7 @@ Application iPhone en SwiftUI (framework : SwiftUI, langage Swift, architecture 
  
 ## Lancer le projet
  
-- Développé et testé avec Xcode XX.X (version affichée dans Xcode > About Xcode), iOS 17.6 minimum, simulateur iPhone.
+- Développé et testé avec Xcode 26, iOS 17.6 minimum, simulateur iPhone.
 - Ouvrir `ClimatSolaire.xcodeproj`, choisir un simulateur iPhone, puis Run.
 - Clé NASA FIRMS (obligatoire pour l'onglet Feux) :
   1. Demander une clé gratuite sur https://firms.modaps.eosdis.nasa.gov/api/map_key/
@@ -38,8 +38,8 @@ Chaque écran gère le chargement, l'erreur avec bouton Réessayer, et cite sa s
 - Gain annuel = énergie autoconsommée × prix de l'électricité + surplus × prix de rachat.
 - Retour sur investissement (années) = investissement / gain annuel.
 - Prix, regroupés et modifiables dans `Calculs/Prix.swift` :
-  - électricité : 0,2001 €/kWh TTC (tarif bleu Base 6 kVA, en vigueur depuis le 1er août 2026, délibération CRE 2026-147). Source : (URL de la page consultée), consultée le 14 décembre 2026 ;
-  - rachat du surplus : 0,011 €/kWh HT (arrêté du 1er juin 2026, demandes depuis le 5 juin 2026, prime à l'autoconsommation supprimée). Source : (URL), consultée le 14 décembre 2026 ;
+  - électricité : 0,2001 €/kWh TTC (tarif bleu Base 6 kVA, en vigueur depuis le 1er août 2026, délibération CRE 2026-147). Source : https://selectra.info/energie/actualites/marche/nouveaux-prix-electricite-tarif-bleu-1er-aout-2026 (voir aussi https://www.edf.fr/collectivites/decryptages/normes-et-reglementations/trv-aout-2026), consultée le 14 décembre 2026 ;
+  - rachat du surplus : 0,011 €/kWh HT (arrêté du 1er juin 2026, demandes depuis le 5 juin 2026, prime à l'autoconsommation supprimée). Source : https://climate.selectra.com/fr/panneaux-solaires/edf-oa-solaire, consultée le 14 décembre 2026 ;
   - installation : 2 500 €/kWc, valeur de référence donnée par le sujet (3 kWc ≈ 7 500 €), à remplacer par un devis ;
   - autoconsommation par défaut : 40 %.
 - Ces prix viennent de sites d'information, pas des textes officiels : ce sont des hypothèses datées de décembre 2026.
