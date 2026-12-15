@@ -9,32 +9,26 @@ import SwiftUI
 
 struct SolaireView: View {
     @Environment(LieuStore.self) private var lieu
-    @State private var puissance = 3.0
-    @State private var irradiation: Double?
-    @State private var erreur: String?
-    @State private var chargement = false
-    @State private var messageCache: String?
-
-    var production: Double? {
-        guard let irradiation else { return nil }
-        return Calculs.productionAnnuelle(irradiation: irradiation, puissanceKWc: puissance)
-    }
+    @State private var vm = SolaireViewModel()
 
     var body: some View {
+        @Bindable var vm = vm
         VStack(spacing: 16) {
             Text("Lieu : \(lieu.nom)").font(.headline)
-            if let messageCache {
+            if let messageCache = vm.messageCache {
                 Text(messageCache).font(.footnote).foregroundStyle(.orange)
             }
-            Stepper("Puissance : \(puissance, specifier: "%.1f") kWc",
-                    value: $puissance, in: 1...20, step: 0.5)
+            Stepper("Puissance : \(vm.puissance, specifier: "%.1f") kWc",
+                    value: $vm.puissance, in: 1...20, step: 0.5)
                 .padding(.horizontal)
-            if chargement {
+            if vm.chargement {
                 ProgressView("Chargement…")
-            } else if let erreur {
+            } else if let erreur = vm.erreur {
                 Text(erreur).foregroundStyle(.red)
-                Button("Réessayer") { Task { await charger() } }
-            } else if let irradiation, let production {
+                Button("Réessayer") {
+                    Task { await vm.charger(latitude: lieu.latitude, longitude: lieu.longitude) }
+                }
+            } else if let irradiation = vm.irradiation, let production = vm.production {
                 Text(String(format: "Irradiation : %.2f kWh/m²/jour", irradiation))
                 Text(String(format: "%.0f kWh par an", production))
                     .font(.title.bold())
@@ -43,32 +37,9 @@ struct SolaireView: View {
             }
             Spacer()
         }
-        .task(id: lieu.latitude) { await charger() }
-    }
-
-    func charger() async {
-        chargement = true
-        erreur = nil
-        messageCache = nil
-        if let sauvegarde = CacheNasa.lireIrradiation(lat: lieu.latitude, lon: lieu.longitude) {
-            irradiation = sauvegarde
-            messageCache = "Données déjà enregistrées (cache) : aucune requête réseau."
-            Task {
-                try? await Task.sleep(for: .seconds(2))
-                messageCache = nil
-            }
-            chargement = false
-            return
+        .task(id: lieu.latitude) {
+            await vm.charger(latitude: lieu.latitude, longitude: lieu.longitude)
         }
-        do {
-            let valeur = try await SolaireService()
-                .irradiationMoyenne(latitude: lieu.latitude, longitude: lieu.longitude)
-            irradiation = valeur
-            CacheNasa.ecrireIrradiation(valeur, lat: lieu.latitude, lon: lieu.longitude)
-        } catch {
-            erreur = "Impossible de charger les données (pas de connexion ?)."
-        }
-        chargement = false
     }
 }
 
