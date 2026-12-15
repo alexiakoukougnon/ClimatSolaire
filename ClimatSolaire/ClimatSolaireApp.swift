@@ -12,12 +12,24 @@ struct ClimatSolaireApp: App {
 
     @State private var lieu = LieuStore()
     @State private var favoris = FavorisStore()
+    @State private var splashVisible = true
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(lieu)
-                .environment(favoris)
+            ZStack {
+                RootView()
+                    .environment(lieu)
+                    .environment(favoris)
+                if splashVisible {
+                    SplashView()
+                        .transition(.opacity)
+                        .zIndex(1)
+                }
+            }
+            .task {
+                try? await Task.sleep(for: .seconds(1.5))
+                withAnimation(.easeOut(duration: 0.4)) { splashVisible = false }
+            }
         }
     }
 }
