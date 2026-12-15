@@ -31,9 +31,7 @@ struct LieuRechercheView: View {
             .overlay {
                 if resultats.isEmpty {
                     if texte.isEmpty {
-                        ContentUnavailableView("Cherche une ville",
-                                               systemImage: "magnifyingglass",
-                                               description: Text("Tape le nom d'une ville ou d'une adresse."))
+                        CarteChoixView()
                     } else {
                         ContentUnavailableView.search(text: texte)
                     }
