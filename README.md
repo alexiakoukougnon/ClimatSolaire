@@ -1,60 +1,69 @@
 # ClimatSolaire
-
-Application iPhone en SwiftUI qui montre, pour un lieu choisi, le réchauffement depuis 1981, la production d'un toit solaire, la rentabilité d'une installation et les feux détectés par satellite.
-
+ 
+Application iPhone en SwiftUI (framework : SwiftUI, langage Swift, architecture MVVM) qui montre, pour un lieu choisi, le réchauffement depuis 1981, la production d'un toit solaire, la rentabilité d'une installation et les feux détectés par satellite.
+ 
 ## Lancer le projet
-
-- Xcode 26 (à confirmer dans Xcode → About Xcode), cible iOS 17 minimum.
+ 
+- Développé et testé avec Xcode XX.X (à recopier depuis Xcode > About Xcode), iOS 17.6 minimum, simulateur iPhone.
 - Ouvrir `ClimatSolaire.xcodeproj`, choisir un simulateur iPhone, puis Run.
 - Clé NASA FIRMS (obligatoire pour l'onglet Feux) :
   1. Demander une clé gratuite sur https://firms.modaps.eosdis.nasa.gov/api/map_key/
-  2. Copier `Secrets.xcconfig.example` en `Secrets.xcconfig`.
+  2. Dans le dossier `ClimatSolaire/`, copier `Secrets.xcconfig.example` en `Secrets.xcconfig`.
   3. Remplacer `VOTRE_CLE_ICI` par la clé.
 - `Secrets.xcconfig` est ignoré par Git : la clé n'est jamais dans le dépôt. Sans clé, les trois autres onglets fonctionnent, l'onglet Feux affiche une erreur.
-
+- Vidéo de démonstration : (lien à ajouter)
+ 
 ## Fonctionnalités
-
+ 
 - **Lieu** : au démarrage, l'app demande la position de l'utilisateur et se centre dessus. Si l'autorisation est refusée, elle reste sur Orléans. La loupe permet de chercher un autre lieu, accessible depuis tous les onglets.
 - **Favoris** : le menu à trois barres enregistre le lieu courant, liste les favoris et permet d'en retirer. Ils sont conservés entre deux lancements (UserDefaults, JSON).
-- **Réchauffement** : température moyenne annuelle depuis 1981 et écart entre 2016-2025 et 1981-1990. Les données sont mises en cache : si le réseau est coupé, le dernier résultat est affiché avec un message.
+- **Réchauffement** : température moyenne annuelle depuis 1981 et écart entre 2016-2025 et 1981-1990.
 - **Solaire** : production annuelle estimée d'un toit selon la surface ou la puissance en kWc.
 - **Rentabilité** : gain annuel et années de retour sur investissement. Le coût par kWc et la part d'autoconsommation sont modifiables.
 - **Feux** : détections satellite sur 1 à 5 jours autour du lieu, jour le plus actif et intensité maximale.
-
+- **Cache** : les réponses NASA POWER (température, rayonnement) sont enregistrées dans UserDefaults, par lieu (latitude, longitude). Avant tout appel réseau, l'app regarde le cache : si le lieu y est, aucune requête n'est faite et un message orange s'affiche 2 secondes. Le cache n'a pas de date d'expiration : ce sont des moyennes climatiques qui changent peu.
+ 
 Chaque écran gère le chargement, l'erreur avec bouton Réessayer, et cite sa source.
-
+ 
 ## APIs utilisées
-
+ 
 - NASA POWER (température à 2 m, T2M, et rayonnement solaire ALLSKY_SFC_SW_DWN), sans clé : https://power.larc.nasa.gov/
 - NASA FIRMS (feux), avec clé. Source VIIRS NOAA-21 en temps quasi réel : l'API refuse plus de 5 jours par requête. La source VIIRS SNPP n'est plus alimentée depuis le 2 novembre 2026.
-- Recherche de lieu : MapKit (`MKLocalSearch`) à la place de Nominatim.
-
+- Recherche de lieu : MapKit (`MKLocalSearch`) à la place de Nominatim ; position : CoreLocation.
+- Aucune bibliothèque externe : uniquement les frameworks d'Apple (SwiftUI, MapKit, CoreLocation, Observation, Swift Testing).
+ 
 ## Hypothèses de calcul
-
+ 
 - Production annuelle (kWh) = irradiation journalière moyenne × 365 × puissance (kWc) × 0,75. Le coefficient 0,75 représente les pertes de l'installation.
 - Gain annuel = énergie autoconsommée × prix de l'électricité + surplus × prix de rachat.
 - Retour sur investissement (années) = investissement / gain annuel.
-- Prix, modifiables dans `Prix.swift` :
-  - électricité : 0,2001 €/kWh TTC (tarif bleu Base 6 kVA, en vigueur depuis le 1er août 2026, délibération CRE 2026-147) ;
-  - rachat du surplus : 0,011 €/kWh HT (arrêté du 1er juin 2026, demandes depuis le 5 juin 2026, prime à l'autoconsommation supprimée) ;
-  - installation : 2 500 €/kWc ;
+- Prix, regroupés et modifiables dans `Calculs/Prix.swift` :
+  - électricité : 0,2001 €/kWh TTC (tarif bleu Base 6 kVA, en vigueur depuis le 1er août 2026, délibération CRE 2026-147). Source : (URL de la page consultée), consultée le (date) ;
+  - rachat du surplus : 0,011 €/kWh HT (arrêté du 1er juin 2026, demandes depuis le 5 juin 2026, prime à l'autoconsommation supprimée). Source : (URL), consultée le (date) ;
+  - installation : 2 500 €/kWc, valeur de référence donnée par le sujet (3 kWc ≈ 7 500 €), à remplacer par un devis ;
   - autoconsommation par défaut : 40 %.
-- Ces prix viennent de sites d'information (Selectra, JeChange), pas des textes officiels : ce sont des hypothèses datées de décembre 2026.
+- Ces prix viennent de sites d'information, pas des textes officiels : ce sont des hypothèses datées de décembre 2026.
 - Les feux affichés sont des pixels chauds vus par satellite, pas forcément des incendies.
-
-## Organisation du code
-
+ 
+## Architecture (MVVM)
+ 
 - `Models/` : structures Codable des réponses d'API.
-- `Services/` : appels réseau (NASA POWER, FIRMS, cache).
-- `Calculs/` : fonctions pures (moyennes, écart, production, gain, retour).
-- `Stores/` : état partagé en `@Observable` (lieu, favoris, localisation).
-- `Views/` : écrans SwiftUI.
-- Tests unitaires (Swift Testing), sans réseau : calculs et décodage JSON de NASA POWER avec de fausses données. Lancer en cliquant le losange d'une structure de tests (éviter ⌘U, qui lance aussi les tests d'interface).
-
+- `Services/` : un service typé par API (NASA POWER, FIRMS), le cache et la localisation. Seuls les services font du réseau.
+- `Calculs/` : fonctions pures sans réseau ni interface (moyennes, écart, production, gain, retour, jour le plus actif), et `Prix.swift` pour les constantes de prix.
+- `ViewModels/` : classes `@Observable` (Réchauffement, Solaire, Rentabilité, Feux) qui appellent services et calculs et exposent chargement, erreur et résultats.
+- `Stores/` : état partagé `@Observable` injecté avec `@Environment` (lieu, favoris).
+- `Views/` : écrans SwiftUI qui observent les view models ; aucun appel réseau ni calcul dans les vues.
+ 
+## Tests
+ 
+Tests unitaires (Swift Testing), sans réseau : calculs, décodage JSON NASA POWER (T2M) et lecture du CSV FIRMS avec de fausses données. Lancer en cliquant le losange d'une structure de tests (éviter ⌘U, qui lance aussi les tests d'interface).
+ 
 ## Limites
-
-- Recherche de lieu avec MapKit et non Nominatim.
+ 
+- Recherche de lieu avec MapKit et non Nominatim ; pas d'appui long sur la carte : le lieu se choisit par la recherche ou la géolocalisation.
 - Pas de graphiques : les températures sont affichées en grille.
 - Le rayonnement utilisé est horizontal, ce qui donne une production un peu plus prudente que PVGIS.
 - Les prix sont des hypothèses, à vérifier avant toute décision réelle.
-- Les vues appellent encore les services directement (pas de view models complets).
+- Cache sans expiration (pour le vider, supprimer l'app du simulateur).
+- Sans clé FIRMS, l'onglet Feux affiche un message d'erreur.
+ 
