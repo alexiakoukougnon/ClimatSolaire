@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Charts
 
 struct RechauffementView: View {
     @Environment(LieuStore.self) private var lieu
@@ -64,6 +65,31 @@ struct RechauffementView: View {
                     if let ecart = vm.ecart {
                         carteEcart(ecart)
                     }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Température moyenne par an")
+                            .font(.headline)
+                        Chart(vm.annees, id: \.self) { annee in
+                            LineMark(x: .value("Année", annee),
+                                     y: .value("Température (°C)", moyennes[annee] ?? 0))
+                                .foregroundStyle(.orange)
+                            PointMark(x: .value("Année", annee),
+                                      y: .value("Température (°C)", moyennes[annee] ?? 0))
+                                .foregroundStyle(.orange)
+                                .symbolSize(20)
+                        }
+                        .chartYScale(domain: .automatic(includesZero: false))
+                        .chartXScale(domain: (vm.annees.first ?? 1981)...(vm.annees.last ?? 2025))
+                        .chartXAxis {
+                            AxisMarks(values: .stride(by: 10)) { valeur in
+                                AxisGridLine()
+                                AxisValueLabel {
+                                    if let a = valeur.as(Int.self) { Text(String(a)) }
+                                }
+                            }
+                        }
+                        .frame(height: 180)
+                    }
+                    .carte()
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 90))], spacing: 10) {
                         ForEach(vm.annees, id: \.self) { annee in
                             let t = moyennes[annee] ?? 0
