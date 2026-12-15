@@ -11,42 +11,81 @@ struct RechauffementView: View {
     @Environment(LieuStore.self) private var lieu
     @State private var vm = RechauffementViewModel()
 
+    // Bleu (année la plus froide) -> rouge (la plus chaude)
+    private func couleur(_ temperature: Double, dans moyennes: [Int: Double]) -> Color {
+        guard let mini = moyennes.values.min(), let maxi = moyennes.values.max(),
+              maxi > mini else { return .gray }
+        let ratio = (temperature - mini) / (maxi - mini)   // 0 = froid, 1 = chaud
+        return Color(hue: 0.6 * (1 - ratio), saturation: 0.75, brightness: 0.9)
+    }
+
+    private func carteEcart(_ ecart: Double) -> some View {
+        let teinte: Color = ecart >= 0 ? .red : .blue
+        return VStack(spacing: 4) {
+            Image(systemName: ecart >= 0 ? "thermometer.sun.fill" : "thermometer.snowflake")
+                .font(.largeTitle)
+                .foregroundStyle(teinte)
+            Text(String(format: "%+.1f °C", ecart))
+                .font(.system(size: 52, weight: .bold, design: .rounded))
+                .foregroundStyle(teinte)
+            Text("depuis 1981-1990")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(20)
+        .background(teinte.opacity(0.15), in: RoundedRectangle(cornerRadius: 20))
+        .accessibilityElement(children: .combine)
+    }
+
     var body: some View {
-        VStack(spacing: 12) {
-            Text("Lieu : \(lieu.nom)").font(.headline)
-            if let messageCache = vm.messageCache {
-                Text(messageCache).font(.footnote).foregroundStyle(.orange)
-            }
-            if vm.chargement {
-                ProgressView("Chargement…")
-            } else if let erreur = vm.erreur {
-                Text(erreur).foregroundStyle(.red)
-                Button("Réessayer") {
-                    Task { await vm.charger(latitude: lieu.latitude, longitude: lieu.longitude) }
+        let moyennes = vm.moyennes
+        ScrollView {
+            VStack(spacing: 16) {
+                Label(lieu.nom, systemImage: "mappin.and.ellipse")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                if let messageCache = vm.messageCache {
+                    Label(messageCache, systemImage: "externaldrive")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
                 }
-            } else {
-                if let ecart = vm.ecart {
-                    Text(String(format: "%+.1f °C depuis 1981-1990", ecart))
-                }
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 90))], spacing: 8) {
+                if vm.chargement {
+                    ProgressView("Chargement…").padding(.top, 40)
+                } else if let erreur = vm.erreur {
+                    Label(erreur, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.red)
+                    Button("Réessayer") {
+                        Task { await vm.charger(latitude: lieu.latitude, longitude: lieu.longitude) }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.orange)
+                } else {
+                    if let ecart = vm.ecart {
+                        carteEcart(ecart)
+                    }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 90))], spacing: 10) {
                         ForEach(vm.annees, id: \.self) { annee in
-                            VStack {
+                            let t = moyennes[annee] ?? 0
+                            VStack(spacing: 2) {
                                 Text(String(annee)).font(.caption)
-                                Text(String(format: "%.1f °C", vm.moyennes[annee] ?? 0))
-                                    .font(.headline)
+                                Text(String(format: "%.1f °C", t)).font(.headline)
                             }
-                            .padding(8)
                             .frame(maxWidth: .infinity)
-                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                            .padding(8)
+                            .background(couleur(t, dans: moyennes).opacity(0.25),
+                                        in: RoundedRectangle(cornerRadius: 12))
+                            .accessibilityElement(children: .combine)
                         }
                     }
-                    .padding(.horizontal)
                 }
+                Text("Source : NASA POWER (température à 2 m, moyennes annuelles)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
-            Text("Source : NASA POWER (température à 2 m, moyennes annuelles)")
-                .font(.footnote).foregroundStyle(.secondary)
+            .padding()
         }
+        .navigationTitle("Réchauffement")
         .task(id: lieu.latitude) {
             await vm.charger(latitude: lieu.latitude, longitude: lieu.longitude)
         }
