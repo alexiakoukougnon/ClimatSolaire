@@ -10,39 +10,38 @@ import MapKit
 
 struct FeuxView: View {
     @Environment(LieuStore.self) private var lieu
-    @State private var feux: [Feu] = []
-    @State private var jours = 3
-    @State private var erreur: String?
-    @State private var chargement = false
+    @State private var vm = FeuxViewModel()
 
-    var cleChargement: String { "\(lieu.latitude)-\(lieu.longitude)-\(jours)" }
+    var cleChargement: String { "\(lieu.latitude)-\(lieu.longitude)-\(vm.jours)" }
 
     var body: some View {
+        @Bindable var vm = vm
         VStack(spacing: 10) {
             Text("Lieu : \(lieu.nom)").font(.headline)
-            Picker("Période", selection: $jours) {
+            Picker("Période", selection: $vm.jours) {
                 ForEach(1...5, id: \.self) { Text("\($0) j").tag($0) }
             }
             .pickerStyle(.segmented)
             .padding(.horizontal)
 
-            if chargement {
+            if vm.chargement {
                 ProgressView("Chargement…")
-            } else if let erreur {
+            } else if let erreur = vm.erreur {
                 Text(erreur).foregroundStyle(.red)
-                Button("Réessayer") { Task { await charger() } }
+                Button("Réessayer") {
+                    Task { await vm.charger(latitude: lieu.latitude, longitude: lieu.longitude) }
+                }
             } else {
-                Text("\(feux.count) détection(s) sur les \(jours) derniers jours")
+                Text("\(vm.feux.count) détection(s) sur les \(vm.jours) derniers jours")
                     .font(.subheadline)
-                if let actif = Calculs.jourLePlusActif(feux),
-                   let fort = Calculs.feuLePlusIntense(feux) {
+                if let actif = vm.jourLePlusActif, let fort = vm.feuLePlusIntense {
                     Text("Jour le plus actif : \(actif.date) (\(actif.nombre)) · Feu le plus intense : \(Int(fort.puissance)) MW")
                         .font(.footnote)
                 }
                 Map(initialPosition: .region(MKCoordinateRegion(
                     center: CLLocationCoordinate2D(latitude: lieu.latitude, longitude: lieu.longitude),
                     span: MKCoordinateSpan(latitudeDelta: 2, longitudeDelta: 2)))) {
-                    ForEach(feux.prefix(300)) { feu in
+                    ForEach(vm.feux.prefix(300)) { feu in
                         Marker("\(Int(feu.puissance)) MW", systemImage: "flame.fill",
                                coordinate: CLLocationCoordinate2D(latitude: feu.latitude,
                                                                   longitude: feu.longitude))
@@ -56,19 +55,9 @@ struct FeuxView: View {
             }
         }
         .padding(.horizontal)
-        .task(id: cleChargement) { await charger() }
-    }
-
-    func charger() async {
-        chargement = true
-        erreur = nil
-        do {
-            feux = try await FeuxService()
-                .feux(latitude: lieu.latitude, longitude: lieu.longitude, jours: jours)
-        } catch {
-            erreur = "Impossible de charger les feux (clé FIRMS ou réseau)."
+        .task(id: cleChargement) {
+            await vm.charger(latitude: lieu.latitude, longitude: lieu.longitude)
         }
-        chargement = false
     }
 }
 
